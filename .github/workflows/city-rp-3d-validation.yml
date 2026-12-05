@@ -4,7 +4,7 @@ on:
   push:
     branches: [city-rp-3d]
     paths:
-      - "city-rp-3d/**"
+      - "city-rp-3d.zip"
       - ".github/workflows/city-rp-3d-validation.yml"
   workflow_dispatch:
 
@@ -14,12 +14,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check source package exists
+      - name: Extract supplied project archive
         run: |
-          test -f city-rp-3d/3d/package.json || {
-            echo "::error::Missing city-rp-3d/3d/package.json. Add the contents of city-rp-3d.zip at the repository root."
+          test -f city-rp-3d.zip || {
+            echo "::error::Missing city-rp-3d.zip in the repository root."
             exit 1
           }
+          unzip -oq city-rp-3d.zip
+          test -f city-rp-3d/3d/package.json
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
