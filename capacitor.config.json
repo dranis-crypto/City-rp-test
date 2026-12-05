@@ -1,9 +1,0 @@
-{
-  "appId": "com.cityrp.game",
-  "appName": "CITY RP",
-  "webDir": "www",
-  "bundledWebRuntime": false,
-  "android": {
-    "allowMixedContent": false
-  }
-}
