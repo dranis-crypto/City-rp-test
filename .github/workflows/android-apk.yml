@@ -32,6 +32,10 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
+      - name: Force landscape orientation
+        run: |
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
+
       - name: Sync web assets
         run: npx cap sync android
 
