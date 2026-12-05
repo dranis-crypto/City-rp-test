@@ -5,7 +5,6 @@ on:
     branches: [city-rp-3d]
     paths:
       - "city-rp-3d.zip"
-      - ".github/workflows/city-rp-3d-validation.yml"
   workflow_dispatch:
 
 jobs:
