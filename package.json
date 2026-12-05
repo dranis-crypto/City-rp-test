@@ -1,0 +1,17 @@
+{
+  "name": "city-rp-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for CITY RP V14 using Capacitor",
+  "scripts": {
+    "android:sync": "cap sync android",
+    "android:build": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}
