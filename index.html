@@ -23,6 +23,10 @@ canvas{display:block;width:100%;height:100%}
 #knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:var(--accent)}
 #act{position:fixed;right:calc(env(safe-area-inset-right,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 44px);min-width:110px;max-width:46vw;height:78px;border-radius:39px;border:0;background:var(--accent);color:#23262b;font:700 17px system-ui,Tahoma,sans-serif;display:none;padding:0 16px}
 #act:active{transform:scale(.95)}
+#driveControls{position:fixed;right:calc(env(safe-area-inset-right,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);display:none;gap:12px;z-index:8;touch-action:none}
+#driveControls button{width:76px;height:76px;border:2px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(35,38,43,.78);color:#fff;font:700 25px system-ui;box-shadow:0 3px 12px #0005}
+#driveControls button:active{transform:scale(.94);background:#a56d12}
+@media (orientation:landscape){#pad{width:116px;height:116px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:calc(env(safe-area-inset-left,0px) + 18px)}#knob{left:28px;top:28px}#act{right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 118px);height:64px;min-width:100px}#phb{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}#bars{top:calc(env(safe-area-inset-top,0px) + 54px)}}
 #mm{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 56px);width:96px;height:96px;border-radius:10px;border:2px solid var(--hud);background:#1c1f23;touch-action:none;z-index:5}
 #mm.big{left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,94vh);height:min(94vw,94vh);border-radius:14px}
 #phb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:56px;height:56px;border-radius:50%;border:0;background:var(--hud);font-size:26px}
@@ -48,7 +52,9 @@ canvas{display:block;width:100%;height:100%}
 <div id="ph"></div>
 <div id="jail"></div>
 <button id="act"></button>
+<div id="driveControls"><button id="driveBrake" aria-label="فرامل">◀</button><button id="driveGas" aria-label="تسارع">▲</button></div>
 <script>
+try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
 const CELL=480,R=100,N=28,B=CELL-R,WORLD=N*CELL+R;
 let W=0,H=0,S=1,dpr=1;
@@ -296,7 +302,10 @@ function curAct(){if(jailT>0)return null;
 function press(){if(cur)cur.go()}
 
 // ---- input
-const pad=$('pad'),knob=$('knob');let padId=null;
+const pad=$('pad'),knob=$('knob');let padId=null,driveThrottle=0,driveBrake=0;
+const driveUI=$('driveControls'),gasBtn=$('driveGas'),brakeBtn=$('driveBrake');
+function holdDrive(el,key,val){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);if(key==='gas')driveThrottle=val;else driveBrake=val});const end=e=>{if(e)e.stopPropagation();if(key==='gas')driveThrottle=0;else driveBrake=0};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end)}
+holdDrive(gasBtn,'gas',1);holdDrive(brakeBtn,'brake',1);
 function padMove(e){const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>50){dx*=50/d;dy*=50/d}jx=dx/50;jy=dy/50;knob.style.transform=`translate(${dx}px,${dy}px)`}
 pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(padId);padMove(e)});
 pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e)});
@@ -308,6 +317,7 @@ act.addEventListener('pointerdown',e=>{e.preventDefault();press()});
 
 // ---- update
 function update(dt){
+  driveUI.style.display=inCar?'flex':'none';
   t+=dt;
   if(jailT>0){jailT-=dt;hunger=Math.max(hunger,30);energy=Math.max(energy,30);if(jailT<=0){jailT=0;hunger=Math.max(hunger,50);energy=Math.max(energy,50);toast('أُفرج عنك. ابتعد عن المشاكل')}jl.style.display=jailT>0?'flex':'none';if(jailT>0)jl.innerHTML=jailMsg+'<br>'+Math.ceil(jailT)+' ث'}
   const dm=dt*(sleep?40:jailT>0?20:1),og=gm;gm=(gm+dm)%1440;if(gm<og)newDay();
@@ -322,7 +332,7 @@ function update(dt){
   if(sleep||jailT>0){ax=ay=0}
   if(inCar){
     // تحكم بالاتجاه على الشاشة: حرّك العصا للجهة اللي تبي تروحها والسيارة تلف لها (للخلف = تدعس ريفرس)
-    const m=Math.min(1,Math.hypot(ax,ay));let th=0;
+    const m=Math.min(1,Math.hypot(ax,ay));let th=driveThrottle?driveThrottle:driveBrake?-.75:0;
     if(m>.15){const tg=Math.atan2(ay,ax);let d=wrap(tg-car.a);
       if(Math.abs(d)>2.3&&car.v<40){d=wrap(tg+Math.PI-car.a);th=-m}
       else if(Math.abs(d)>1.8&&car.v>40)th=-.5;
