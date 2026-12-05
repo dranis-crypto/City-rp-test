@@ -1,0 +1,29 @@
+name: CITY RP 3D M0 validation
+
+on:
+  push:
+    branches: [city-rp-3d]
+    paths:
+      - "city-rp-3d/**"
+      - ".github/workflows/city-rp-3d-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  m0-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check source package exists
+        run: |
+          test -f city-rp-3d/3d/package.json || {
+            echo "::error::Missing city-rp-3d/3d/package.json. Add the contents of city-rp-3d.zip at the repository root."
+            exit 1
+          }
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run M0 regression suite
+        working-directory: city-rp-3d/3d
+        run: npm test
