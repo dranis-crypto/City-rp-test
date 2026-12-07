@@ -1,8 +1,8 @@
 {
   "name": "city-rp-android",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "private": true,
-  "description": "Android wrapper for CITY RP V14 using Capacitor",
+  "description": "Android wrapper for CITY RP V15 using Capacitor",
   "scripts": {
     "android:sync": "cap sync android",
     "android:build": "cd android && ./gradlew assembleDebug"
